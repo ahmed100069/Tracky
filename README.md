@@ -34,7 +34,7 @@ Tracky is a mobile-first workout, lift-history, and daily nutrition tracker buil
 ## Supabase settings for hosted deployments
 
 - Apply `schema.sql` before deploying. Set Supabase Auth's Site URL to the primary deployed HTTPS origin and add each deployed origin to its allowed redirect URLs.
-- The app currently verifies Supabase HS256 tokens using `SUPABASE_JWT_SECRET` (the legacy JWT secret). Projects using asymmetric signing keys need JWKS-based verification instead.
+- Supabase access tokens signed with ES256 or RS256 are verified against the project's JWKS endpoint; legacy HS256 tokens use `SUPABASE_JWT_SECRET`.
 - For Vercel's serverless connections, use the Supabase connection URI shown for a compatible pooler if direct database connections are unavailable or the database connection limit is reached.
 
 ## Notes
