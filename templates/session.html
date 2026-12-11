@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ session.session_name }} · Tracky{% endblock %}
+{% block content %}
+<section class="pt-3">
+  <div class="flex items-start justify-between gap-3">
+    <div><p class="text-sm text-glow">ACTIVE SESSION</p><h1 class="text-2xl font-black">{{ session.session_name }}</h1></div>
+    <form action="/workouts/{{ session.id }}/complete" method="post" onsubmit="return confirm('Finish this workout?')"><button class="rounded-xl bg-slate px-3 py-2 text-sm font-bold">Finish</button></form>
+  </div>
+  <div class="panel mt-4 overflow-hidden p-3">
+    <div class="mb-2 flex items-center justify-between"><p class="text-xs uppercase tracking-widest text-ink/60">Session volume · {{ session_volume }} {{ prefs.preferred_unit if prefs else 'kg' }}</p>
+      <label class="text-xs text-ink/60">Rest
+        <select class="rounded-lg bg-slate px-2 py-1 text-ink" @change="$root.restSeconds=Number($event.target.value)">
+          {% if prefs and prefs.default_rest_seconds not in [60,90,120,180] %}<option value="{{ prefs.default_rest_seconds }}" selected>{{ prefs.default_rest_seconds }}s</option>{% endif %}
+          {% for seconds in [60,90,120,180] %}<option value="{{ seconds }}" {{ 'selected' if prefs and prefs.default_rest_seconds == seconds }}>{{ seconds }}s</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <svg viewBox="0 0 320 80" class="h-16 w-full" role="img" aria-label="Barbell with {{ plate_count }} plates per side">
+      <rect x="18" y="37" width="284" height="6" rx="3" fill="#C9C2E3"/>
+      <rect x="26" y="29" width="6" height="22" rx="2" fill="#8B7CC7"/>
+      <rect x="288" y="29" width="6" height="22" rx="2" fill="#8B7CC7"/>
+      <rect x="116" y="15" width="8" height="50" rx="3" fill="#8B7CC7"/>
+      <rect x="196" y="15" width="8" height="50" rx="3" fill="#8B7CC7"/>
+      {% for plate in range(plate_count) %}
+      <rect x="{{ 106 - plate * 11 }}" y="{{ 21 - (plate % 2) * 4 }}" width="8" height="{{ 38 + (plate % 2) * 8 }}" rx="3" fill="{{ '#5A3B8C' if plate % 2 else '#8B7CC7' }}"/>
+      <rect x="{{ 206 + plate * 11 }}" y="{{ 21 - (plate % 2) * 4 }}" width="8" height="{{ 38 + (plate % 2) * 8 }}" rx="3" fill="{{ '#5A3B8C' if plate % 2 else '#8B7CC7' }}"/>
+      {% endfor %}
+      <circle cx="160" cy="40" r="3" fill="#8B7CC7"/>
+    </svg>
+  </div>
+  <form class="mt-5 flex gap-2" hx-post="/workouts/{{ session.id }}/exercises" hx-target="#exercise-list" hx-swap="beforeend" x-data="{query:''}">
+    <input class="field min-w-0 flex-1" name="exercise_name" list="exercise-options" placeholder="Find or type an exercise" required autocomplete="off">
+    <datalist id="exercise-options">{% for name in common_exercises %}<option value="{{ name }}">{% endfor %}</datalist>
+    <button class="primary-button px-4" aria-label="Add exercise">＋</button>
+  </form>
+  <div id="exercise-list" class="mt-4 space-y-4">
+    {% for exercise in exercises %}
+      {% include "partials/exercise_card.html" %}
+    {% endfor %}
+  </div>
+  <dialog id="plate-calculator" class="modal-card">
+    <div class="flex items-center justify-between"><h2 class="text-lg font-bold">Plate calculator</h2><button onclick="this.closest('dialog').close()" class="touch-target">✕</button></div>
+    <p class="mt-2 text-sm text-ink/70">Barbell weight: <span id="plate-target" class="font-bold text-ink"></span></p>
+    <p id="plate-result" class="mt-4 rounded-xl bg-slate p-4 font-bold"></p>
+    <p class="mt-3 text-xs text-ink/60">Per side · assumes a 20 kg / 45 lb bar.</p>
+  </dialog>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+function showPlates(button){
+ const row=button.closest('.set-row'), weight=Number(row.querySelector('[name=weight]').value)||0, unit=row.querySelector('[name=unit]').value;
+ const bar=unit==='kg'?20:45, plates=unit==='kg'?[25,20,15,10,5,2.5,1.25]:[45,35,25,10,5,2.5];
+ let remainder=Math.max(0,(weight-bar)/2),loaded=[];
+ for(const plate of plates){while(remainder>=plate){loaded.push(plate+unit);remainder=Math.round((remainder-plate)*100)/100}}
+ document.getElementById('plate-target').textContent=weight+' '+unit;
+ document.getElementById('plate-result').textContent=weight<bar?'Target below bar weight':(loaded.join(' + ')||'No plates')+(remainder?' · remainder '+remainder.toFixed(2):'');
+ document.getElementById('plate-calculator').showModal();
+}
+</script>
+{% endblock %}

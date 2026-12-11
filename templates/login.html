@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Create account' if mode == 'signup' else 'Sign in' }} · Tracky{% endblock %}
+{% block body %}
+<main class="flex min-h-screen items-center justify-center px-5">
+  <section class="w-full max-w-sm rounded-3xl border border-border bg-card p-7 shadow-glow">
+    <img src="/static/icons/icon.svg" alt="" class="mb-5 h-12 w-12">
+    <p class="text-sm font-bold uppercase tracking-[.2em] text-glow">Train with intent</p>
+    <h1 class="mt-2 text-3xl font-black">{{ 'Create your account' if mode == 'signup' else 'Welcome back' }}</h1>
+    {% if error %}<p role="alert" class="mt-4 rounded-xl bg-slate p-3 text-sm text-ink">{{ error }}</p>{% endif %}
+    <form action="{{ '/auth/signup' if mode == 'signup' else '/auth/login' }}" method="post" class="mt-6 space-y-4">
+      <label class="block text-sm">Email<input class="field mt-1" type="email" name="email" autocomplete="email" required></label>
+      <label class="block text-sm">Password<input class="field mt-1" type="password" name="password" minlength="8" autocomplete="{{ 'new-password' if mode == 'signup' else 'current-password' }}" required></label>
+      <button class="primary-button w-full">{{ 'Create account' if mode == 'signup' else 'Sign in' }}</button>
+    </form>
+    <p class="mt-5 text-center text-sm text-ink/70">
+      {% if mode == 'signup' %}Already a member? <a class="text-glow underline" href="/login">Sign in</a>
+      {% else %}New to Tracky? <a class="text-glow underline" href="/signup">Create an account</a>{% endif %}
+    </p>
+  </section>
+</main>
+{% endblock %}

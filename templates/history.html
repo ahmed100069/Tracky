@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Lift history · Tracky{% endblock %}
+{% block content %}
+<section class="pt-4">
+  <p class="text-sm text-glow">THE WORK ADDS UP</p><h1 class="text-3xl font-black">{{ selected or 'Lift history' }}</h1>
+  {% if selected %}
+  <div class="mt-5 grid grid-cols-3 gap-2">
+    <div class="panel p-3"><p class="text-[10px] uppercase text-ink/60">All-time max</p><p class="tabular-nums text-lg font-black">{{ max_weight }} {{ unit }}</p></div>
+    <div class="panel p-3"><p class="text-[10px] uppercase text-ink/60">Est. 1RM</p><p class="tabular-nums text-lg font-black">{{ best_1rm }} {{ unit }}</p></div>
+    <div class="panel p-3"><p class="text-[10px] uppercase text-ink/60">Volume</p><p class="tabular-nums text-lg font-black">{{ volume | int }} {{ unit }}</p></div>
+  </div>
+  <section class="mt-5 panel p-4">
+    <h2 class="font-bold">Working-set volume by session</h2>
+    <div class="mt-3 space-y-3">
+      {% for point in progression %}
+      <div>
+        <div class="mb-1 flex justify-between text-xs"><span>{{ point.completed_at.strftime('%b %d') }} · {{ point.session_name }}</span><span class="tabular-nums">{{ point.volume | int }} {{ unit }}</span></div>
+        <div class="h-2 overflow-hidden rounded-full bg-slate"><div class="h-full rounded-full bg-glow" style="width:{{ [100, (point.volume / (progression|map(attribute='volume')|max or 1) * 100)|int]|min }}%"></div></div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  <div class="mt-5 space-y-3">
+    {% for row in rows %}
+    <article class="panel p-4">
+      {% if loop.first or rows[loop.index0-1].completed_at.date() != row.completed_at.date() %}
+      <h2 class="font-bold">{{ row.session_name }} <span class="text-xs font-normal text-ink/60">· {{ row.completed_at.strftime('%b %d, %Y') }}</span></h2>{% endif %}
+      <p class="mt-1 text-sm text-ink/80">Set {{ row.set_number }} · <span class="tabular-nums">{{ row.weight }} {{ row.unit }} × {{ row.reps }}</span>{% if row.is_warmup %}<span class="text-xs text-glow"> warmup</span>{% endif %}</p>
+    </article>{% endfor %}
+  </div>
+  {% else %}
+  <div class="mt-5 space-y-2">
+    {% for exercise in exercises %}
+    <a href="/history/{{ exercise.exercise_name | urlencode }}" class="panel flex items-center justify-between p-4">
+      <div><h2 class="font-bold">{{ exercise.exercise_name }}</h2><p class="mt-1 text-xs text-ink/60">{{ exercise.sessions }} sessions</p></div>
+      <span class="text-glow">→</span>
+    </a>
+    {% else %}<div class="panel p-5 text-sm text-ink/70">Complete a workout to see your lift progression here.</div>{% endfor %}
+  </div>{% endif %}
+</section>
+{% endblock %}

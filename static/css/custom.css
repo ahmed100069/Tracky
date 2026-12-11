@@ -1,0 +1,16 @@
+:root{color-scheme:dark;--void:#0E0B1D;--card:#2A1E4D;--border:#5A3B8C;--glow:#8B7CC7;--ink:#C9C2E3;--slate:#3A3A52}
+*{box-sizing:border-box}body{background:var(--void);color:var(--ink)}[x-cloak]{display:none!important}
+.panel{border:1px solid var(--border);border-radius:1rem;background:var(--card);box-shadow:0 6px 22px #5A3B8C18}
+.field{width:100%;min-height:44px;border:1px solid var(--border);border-radius:.8rem;background:var(--void);padding:.65rem .8rem;color:var(--ink);outline:none}
+.field:focus{border-color:var(--glow);box-shadow:0 0 0 2px #8B7CC755}
+.primary-button{display:inline-flex;min-height:46px;align-items:center;justify-content:center;border:1px solid var(--glow);border-radius:.85rem;background:var(--border);padding:.65rem 1rem;color:var(--ink);font-weight:800;transition:background .15s,transform .15s}
+.primary-button:hover,.primary-button:focus-visible{background:var(--glow);color:var(--void)}.primary-button:active{transform:scale(.98)}
+.knurl,.rest-banner{background-color:var(--card);background-image:radial-gradient(#8B7CC733 1px,transparent 1px);background-size:7px 7px}
+.step-button{min-width:44px;min-height:44px;border-radius:.65rem;background:var(--slate);font-weight:900}.step-button:active{background:var(--glow)}
+.number-field{min-width:2.5rem;border:1px solid transparent;border-radius:.5rem;background:transparent;padding:.4rem 0;text-align:center;font-variant-numeric:tabular-nums;color:var(--ink);outline:none}
+.number-field:focus{border-color:var(--glow);background:var(--void)}.tabular-nums{font-variant-numeric:tabular-nums}
+.touch-target{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.nav-link{display:flex;min-height:52px;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--ink)}.nav-link span{font-size:1.15rem}.nav-link small{font-size:.65rem;color:#C9C2E3BB}.nav-link:hover{color:var(--glow)}
+.modal-card{width:min(92vw,28rem);border:1px solid var(--border);border-radius:1.25rem;background:var(--card);padding:1.25rem;color:var(--ink);box-shadow:0 10px 50px #0009}.modal-card::backdrop{background:#0E0B1DCC}
+.progress-ring{--progress:0%;display:grid;width:8rem;height:8rem;place-items:center;border-radius:50%;background:conic-gradient(var(--glow) var(--progress),var(--slate) 0);box-shadow:0 0 18px #8B7CC744}
+.progress-ring>div{display:flex;width:6.4rem;height:6.4rem;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:var(--card)}.progress-ring strong{font-size:1.4rem}.progress-ring small{font-size:.65rem;color:#C9C2E3AA}

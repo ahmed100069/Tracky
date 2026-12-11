@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Tracky · Training dashboard{% endblock %}
+{% block content %}
+<section class="pt-4">
+  <p class="text-sm text-glow">READY WHEN YOU ARE</p><h1 class="mt-1 text-3xl font-black">Make today count.</h1>
+  {% if active %}
+  <div class="mt-6 rounded-3xl border border-border bg-card p-5 shadow-glow">
+    <p class="text-xs uppercase tracking-widest text-ink/60">Workout in progress</p>
+    <h2 class="mt-1 text-xl font-bold">{{ active.session_name }}</h2>
+    <a href="/workouts/{{ active.id }}" class="primary-button mt-4 block text-center">Resume workout →</a>
+  </div>
+  {% else %}
+  <div class="knurl mt-6 rounded-3xl border border-border p-5 shadow-glow">
+    <h2 class="text-xl font-bold">Start a session</h2>
+    <form action="/workouts/start" method="post" class="mt-4">
+      <input class="field" name="session_name" maxlength="120" placeholder="Workout name (e.g. Push Day)">
+      {% if recent %}<label class="mt-3 block text-xs text-ink/60">Or clone a recent session
+        <select name="template_id" class="field mt-1"><option value="">Start fresh</option>{% for item in recent %}<option value="{{ item.id }}">{{ item.session_name }} · {{ item.completed_at.strftime('%b %d') }}</option>{% endfor %}</select>
+      </label>{% endif %}
+      <button class="primary-button mt-3 w-full">＋ Start Workout</button>
+    </form>
+  </div>
+  {% endif %}
+  <div class="mt-6 grid grid-cols-2 gap-3">
+    <a href="/history" class="panel p-4"><span class="text-2xl">↗</span><p class="mt-2 font-bold">Lift history</p><p class="text-xs text-ink/60">Track your progress</p></a>
+    <a href="/nutrition" class="panel p-4"><span class="text-2xl">◉</span><p class="mt-2 font-bold">Daily fuel</p><p class="text-xs text-ink/60">Calories & protein</p></a>
+  </div>
+  <section class="mt-8">
+    <div class="flex items-center justify-between"><h2 class="text-lg font-bold">Recent sessions</h2><a href="/history" class="text-sm text-glow">See history</a></div>
+    {% for item in recent %}
+    <a href="/history" class="mt-2 flex items-center justify-between rounded-xl bg-slate/70 p-3">
+      <span class="font-semibold">{{ item.session_name }}</span>      <time class="text-xs text-ink/60">{{ item.completed_at.strftime('%b %d') if item.completed_at else '' }}</time>
+    </a>
+    {% else %}<p class="mt-3 text-sm text-ink/60">Completed workouts will show up here.</p>{% endfor %}
+  </section>
+</section>
+{% endblock %}

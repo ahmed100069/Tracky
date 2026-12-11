@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0E0B1D">
+  <meta name="description" content="Track your workouts, lift progression, calories, and protein.">
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.svg">
+  <link rel="stylesheet" href="/static/css/custom.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={theme:{extend:{colors:{void:'#0E0B1D',card:'#2A1E4D',border:'#5A3B8C',glow:'#8B7CC7',ink:'#C9C2E3',slate:'#3A3A52'}}}}</script>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+  <title>{% block title %}Tracky{% endblock %}</title>
+</head>
+<body class="min-h-full bg-void text-ink antialiased" x-data="trackyApp()">
+  {% block body %}
+  <header class="mx-auto flex max-w-3xl items-center justify-between px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+    <a href="/" class="flex items-center gap-2 text-xl font-black tracking-tight"><img src="/static/icons/icon.svg" alt="" class="h-8 w-8">Tracky</a>
+    {% if user %}
+    <div class="flex items-center gap-3">
+      <form action="/settings/unit" method="post">
+        <button class="rounded-full bg-slate px-3 py-2 text-sm font-bold" name="unit" value="{{ 'lbs' if prefs and prefs.preferred_unit == 'kg' else 'kg' }}">
+          {{ prefs.preferred_unit if prefs else 'kg' }} <span class="text-glow">↔</span> {{ 'lbs' if prefs and prefs.preferred_unit == 'kg' else 'kg' }}
+        </button>
+      </form>
+      <form action="/auth/logout" method="post"><button aria-label="Log out" class="touch-target text-sm text-glow">Exit</button></form>
+    </div>
+    {% endif %}
+  </header>
+  <main class="mx-auto max-w-3xl px-4 pb-28">{% block content %}{% endblock %}</main>
+  {% if user %}
+  <nav class="bottom-nav fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-3xl grid-cols-4 border-t border-border bg-void/95 px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur">
+    <a href="/" class="nav-link"><span>🏋️</span><small>Workout</small></a>
+    <a href="/history" class="nav-link"><span>↗</span><small>History</small></a>
+    <a href="/nutrition" class="nav-link"><span>◉</span><small>Fuel</small></a>
+    <a href="#profile" @click.prevent="$refs.profile.showModal()" class="nav-link"><span>⚙</span><small>Profile</small></a>
+  </nav>
+  <dialog x-ref="profile" class="modal-card">
+    <div class="flex items-center justify-between"><h2 class="text-lg font-bold">Profile & units</h2><button @click="$refs.profile.close()" class="touch-target">✕</button></div>
+    <p class="mt-2 text-sm text-ink/70">{{ user.email }}</p>
+    <form action="/settings/unit" method="post" class="mt-5 flex gap-2">
+      <button name="unit" value="kg" class="primary-button flex-1">Kilograms</button>
+      <button name="unit" value="lbs" class="primary-button flex-1">Pounds</button>
+    </form>
+    <form action="/settings/preferences" method="post" class="mt-5 space-y-3">
+      <label class="block text-sm">Daily calorie goal<input class="field mt-1" name="daily_calorie_goal" type="number" min="500" max="10000" value="{{ prefs.daily_calorie_goal if prefs else 2200 }}" required></label>
+      <label class="block text-sm">Daily protein goal (g)<input class="field mt-1" name="daily_protein_goal" type="number" min="20" max="1000" value="{{ prefs.daily_protein_goal if prefs else 150 }}" required></label>
+      <label class="block text-sm">Default rest (seconds)<input class="field mt-1" name="default_rest_seconds" type="number" min="0" max="3600" value="{{ prefs.default_rest_seconds if prefs else 90 }}" required></label>
+      <button class="primary-button w-full">Save preferences</button>
+    </form>
+  </dialog>
+  <div x-cloak x-show="timer > 0" class="rest-banner fixed inset-x-3 bottom-24 z-40 mx-auto flex max-w-xl items-center justify-between rounded-2xl border border-glow p-4 shadow-xl">
+    <div><p class="text-xs uppercase tracking-widest text-ink/70">Rest timer</p><p class="tabular-nums text-3xl font-black" x-text="formatTime(timer)"></p></div>
+    <button @click="timer=0" class="touch-target rounded-xl bg-slate px-4 font-bold">Skip</button>
+  </div>
+  {% endif %}
+  {% endblock %}
+  <script>
+    function trackyApp(){return{timer:0,interval:null,restSeconds:{{ prefs.default_rest_seconds if prefs else 90 }},unit:'{{ prefs.preferred_unit if prefs else "kg" }}',
+      startTimer(seconds){this.timer=Number(seconds)||this.restSeconds;if(this.interval)clearInterval(this.interval);this.interval=setInterval(()=>{if(this.timer>0)this.timer--;else clearInterval(this.interval)},1000)},
+      formatTime(seconds){return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')},
+      step(el,amount,min=0){const input=el.closest('.stepper').querySelector('input');input.value=Math.max(min,(Number(input.value)||0)+amount);input.dispatchEvent(new Event('change',{bubbles:true}))},
+      async saveSet(id,row){const weight=Number(row.querySelector('[name=weight]').value),reps=Number(row.querySelector('[name=reps]').value);
+        const unit=row.querySelector('[name=unit]').value,rir=row.querySelector('[name=rir]').value;
+        const response=await fetch('/sets/'+id+'/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({weight,reps,unit,rir:rir===''?null:Number(rir),is_warmup:row.querySelector('[name=is_warmup]').checked})});
+        if(!response.ok)alert('Could not save this set. Please try again.');},
+      async copyGhost(button){const card=button.closest('.exercise-card');const values=JSON.parse(button.dataset.sets);for(const item of values){
+        const response=await fetch('/exercises/'+card.dataset.id+'/sets',{method:'POST'});if(!response.ok)break;
+        const html=await response.text();card.querySelector('.set-list').insertAdjacentHTML('beforeend',html);
+        const row=card.querySelector('.set-list').lastElementChild;row.querySelector('[name=weight]').value=item.weight;row.querySelector('[name=reps]').value=item.reps;row.querySelector('[name=unit]').value=item.unit;
+        this.saveSet(row.dataset.setId,row);}
+      }};
+    }
+    document.addEventListener('htmx:afterRequest',event=>{const seconds=event.detail.xhr.getResponseHeader('X-Rest-Seconds');if(seconds&&Number(seconds)>0){const app=Alpine.$data(document.body);app.startTimer(app.restSeconds||seconds)}});
+    if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/static/sw.js'));
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

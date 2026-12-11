@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Fuel tracker · Tracky{% endblock %}
+{% block content %}
+<section class="pt-4">
+  <p class="text-sm text-glow">{{ today.strftime('%A · %B %d') | upper }}</p><h1 class="text-3xl font-black">Daily fuel</h1>
+  {% set calorie_goal = prefs.daily_calorie_goal if prefs else 2200 %}
+  {% set protein_goal = prefs.daily_protein_goal if prefs else 150 %}
+  <div class="mt-5 grid grid-cols-2 gap-3">
+    <div class="panel flex flex-col items-center p-4">
+      <div class="progress-ring" style="--progress:{{ [100, (totals.calories / calorie_goal * 100)|int]|min }}%"><div><strong class="tabular-nums">{{ totals.calories | int }}</strong><small>kcal</small></div></div>
+      <p class="mt-3 font-bold">Calories</p><p class="text-xs text-ink/60">of {{ calorie_goal }}</p>
+    </div>
+    <div class="panel flex flex-col items-center p-4">
+      <div class="progress-ring" style="--progress:{{ [100, (totals.protein / protein_goal * 100)|int]|min }}%"><div><strong class="tabular-nums">{{ totals.protein | int }}</strong><small>grams</small></div></div>
+      <p class="mt-3 font-bold">Protein</p><p class="text-xs text-ink/60">of {{ protein_goal }} g</p>
+    </div>
+  </div>
+  <div class="mt-3 flex justify-between rounded-xl bg-slate/70 px-4 py-3 text-sm"><span>7-day rolling average</span><span class="tabular-nums font-bold">{{ average.calories | int }} kcal · {{ average.protein | int }} g protein</span></div>
+  <section class="mt-6 panel p-4">
+    <h2 class="font-bold">Quick add food</h2>
+    <form id="food-form" class="mt-3 grid grid-cols-2 gap-2">
+      <input class="field col-span-2" name="food_name" placeholder="Food name" required>
+      <input class="field" name="calories" type="number" min="0" placeholder="Calories" required>
+      <input class="field" name="protein_g" type="number" min="0" step=".1" placeholder="Protein (g)" required>
+      <input class="field" name="carbs_g" type="number" min="0" step=".1" placeholder="Carbs (g)" value="0">
+      <input class="field" name="fats_g" type="number" min="0" step=".1" placeholder="Fats (g)" value="0">
+      <button class="primary-button col-span-2">＋ Log food</button>
+    </form>
+    <form action="/nutrition/copy-yesterday" method="post" class="mt-2"><button class="min-h-[44px] w-full rounded-xl bg-slate text-sm font-bold">Copy yesterday's meals</button></form>
+  </section>
+  <section class="mt-6">
+    <div class="flex items-center justify-between"><h2 class="text-lg font-bold">My staples</h2></div>
+    <div class="mt-2 space-y-2">
+      {% for food in staples %}
+      <div class="panel flex items-center justify-between gap-2 p-3">
+        <div><p class="font-bold">{{ food.food_name }}</p><p class="text-xs text-ink/60">{{ food.calories }} kcal · {{ food.protein_g | int }}g protein</p></div>
+        <form action="/nutrition/staples/{{ food.id }}/add" method="post"><button class="touch-target rounded-xl bg-border px-3 font-bold">＋ Add</button></form>
+      </div>
+      {% else %}<p class="text-sm text-ink/60">Save your go-to foods below to log them in one tap.</p>{% endfor %}
+    </div>
+    <details class="mt-3 panel p-4"><summary class="cursor-pointer font-bold">Save a new staple</summary>
+      <form action="/nutrition/staples" method="post" class="mt-3 grid grid-cols-2 gap-2">
+        <input class="field col-span-2" name="food_name" placeholder="e.g. 1 scoop whey" required>
+        <input class="field" name="calories" type="number" min="0" placeholder="Calories" required>
+        <input class="field" name="protein_g" type="number" min="0" step=".1" placeholder="Protein g" required>
+        <input class="field" name="carbs_g" type="number" min="0" step=".1" value="0" placeholder="Carbs g">
+        <input class="field" name="fats_g" type="number" min="0" step=".1" value="0" placeholder="Fats g">
+        <button class="primary-button col-span-2">Save staple</button>
+      </form>
+    </details>
+  </section>
+  <section class="mt-6"><h2 class="text-lg font-bold">Today's log</h2>
+    {% for food in logs %}<div class="mt-2 flex justify-between rounded-xl bg-slate/60 p-3"><span>{{ food.food_name }}</span><span class="text-sm text-ink/70">{{ food.calories }} kcal</span></div>
+    {% else %}<p class="mt-2 text-sm text-ink/60">Nothing logged yet today.</p>{% endfor %}
+  </section>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('food-form').addEventListener('submit',async e=>{
+ e.preventDefault();const form=e.currentTarget,values=Object.fromEntries(new FormData(form));
+ for(const key of ['calories','protein_g','carbs_g','fats_g'])values[key]=Number(values[key]||0);
+ const response=await fetch('/nutrition/log',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)});
+ if(response.ok)location.reload();else alert('Could not log food. Please check the values and retry.');
+});
+</script>
+{% endblock %}
